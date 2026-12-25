@@ -1,0 +1,37 @@
+﻿<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SongHub • Laptop rehearsal</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f7f7ff;background:radial-gradient(ellipse at 18% 0%,#242240 0%,#0e101c 54%);font:15px/1.45 system-ui,sans-serif;min-height:100vh}main{max-width:1450px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) clamp(375px,34vw,462px);gap:30px;padding:24px 3%}header,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:clamp(23px,2.4vw,36px);letter-spacing:-1px;margin:0}small,.tag{font-weight:700;font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:#b1adcf}.tag{border-radius:100px;border:1px solid #65dcc45c;padding:7px 12px;color:#8ce4cb;letter-spacing:1px;white-space:nowrap}button{background:#27283c;color:white;border:1px solid #41425d;border-radius:12px;cursor:pointer;font:inherit;font-weight:600;padding:10px 15px}button:hover{background:#424565}button:disabled{opacity:.42;cursor:default}#next{background:#a6e5d8;color:#091c24}#screen{background:linear-gradient(180deg,#0d132450,#0b102ae8),url(/canals.jpg) center/cover;aspect-ratio:16/9;min-height:220px;border-radius:21px;border:1px solid #41425d;margin:19px 0 12px;display:grid;align-content:center;justify-items:center;position:relative;text-align:center;padding:18px;overflow:hidden}#screen small{color:white;position:absolute;top:17px;left:20px}#title{font-weight:800;font-size:clamp(25px,3vw,48px);line-height:1.12;text-wrap:balance;letter-spacing:-1px;text-shadow:0 2px 6px #000}#artist{margin:12px 0 0}#role{margin-top:16px;font-weight:750;font-size:18px}#screen iframe{position:absolute;inset:0;width:100%;height:100%;border:none}#phone{border:1px solid #45435c;border-radius:22px;width:100%;height:calc(100vh - 48px);min-height:640px;position:sticky;top:24px;background:#141420}section{border:1px solid #34354c;background:#191b2dd9;padding:16px 19px;border-radius:16px;margin:16px 0}h2{font-size:17px;margin:0}p{color:#c0c3d6;margin:8px 0}#line .row,#films .row{padding:10px 0;border-top:1px solid #37384a;font-size:14px}#line .row b{color:#a6e5d8}#films .row b{color:#ffbacc}#buttons{display:flex;flex-wrap:wrap;gap:8px}#buttons button{flex:1;white-space:nowrap}#swatches{display:flex;gap:15px;flex-wrap:wrap;margin-top:12px}footer{color:#aaaac2;font-size:13px;align-items:start}#reset{font-size:12px;padding:6px 12px;white-space:nowrap}
+@media(max-width:850px){main{grid-template-columns:1fr;padding:12px;gap:10px}#phone{min-height:700px;position:static;height:90vh}#screen{min-height:180px}#buttons button{padding:8px 10px}section{padding:12px;margin:10px 0}}
+</style>
+<main><div><header><h1>SongHub rehearsal</h1><span class="tag">Laptop only</span></header>
+<div id="screen"><small id="timer">Practice TV</small><div id="title">Choose a duet</div><div id="artist">Try “In Love With You” · #1465</div><div id="role"></div></div>
+<div id="buttons"><button id="next" onclick="cmd('next')" disabled>Start next</button><button id="pause" onclick="cmd('play_pause')" disabled>Pause</button><button id="replay" onclick="cmd('replay')" disabled>Replay</button><button id="end" onclick="cmd('stop')" disabled>Stop</button><button id="close" hidden onclick="closeFilm()">Close video</button></div>
+<section><div class="row"><h2>Up next</h2><small id="counter">0 requests</small></div><div id="line"></div><div id="films"></div></section>
+<section><h2>Try a duet</h2><p>Choose a version and tap <b>Reserve</b>. Enter your name, then press <b>Start next</b>. Open your name in the remote header to mark each singer’s part. Replay to see the colours change again.</p>
+<div id="swatches"><b style="color:#ff70bd">● Her</b><b style="color:#62cdff">● His</b><b style="color:#be88ff">● Together</b></div></section>
+<footer><span>Simulated song clock and queue. No MIDI audio or lyrics. YouTube search and embedded videos use the internet. No connection to your Cube.</span><button id="reset" onclick="location.reload()">Reset session</button></footer></div>
+<iframe id="phone" title="SongHub remote" src="/remote" allow="fullscreen"></iframe></main>
+<script>
+const el=id=>document.getElementById(id);
+function cmd(action){el('phone').contentWindow.practice.send(JSON.stringify({action}))}
+function closeFilm(){el('screen').querySelector('iframe')?.remove();el('close').hidden=true}
+function playFilm(f){
+ closeFilm();if(!/^[a-zA-Z0-9_-]{11}$/.test(f.key))return;
+ let v=document.createElement('iframe');v.title=f.label||'YouTube';v.allow='encrypted-media; fullscreen';v.src='https://www.youtube.com/embed/'+f.key+'?playsinline=1';v.referrerPolicy='strict-origin-when-cross-origin';el('screen').appendChild(v);el('close').hidden=false
+}
+let sig='';
+function stage(now,line,role,sec,paused,films){
+ let color=({her:'#ff70bd',his:'#62cdff',both:'#be88ff'})[role]||'#fff';
+ el('timer').textContent=now?('0'+Math.floor(sec/60)).slice(-2)+':'+String(sec%60).padStart(2,'0')+'  •  '+now.singer:'Practice TV';
+ el('title').textContent=now?now.n:'Choose a duet';el('title').style.color=color;
+ el('artist').textContent=now?now.a+' · #'+now.c:'Try “In Love With You” · #1465';
+ el('role').textContent=now?({her:'Her part',his:'His part',both:'Sing together'})[role]||'Original colours':'';el('role').style.color=color;
+ el('pause').textContent=paused?'Resume':'Pause';el('next').disabled=!line.length;
+ for(let b of ['pause','replay','end'])el(b).disabled=!now;
+ const k=JSON.stringify([line,films]);if(sig===k)return;sig=k;
+ el('line').textContent=el('films').textContent='';let count=line.length+films.length;
+ el('counter').textContent=count+(count===1?' request':' requests');
+ if(!count)el('line').innerHTML='<p>Reserve a song or add a YouTube request to see it here.</p>';
+ for(let x of [...line,...films]){let row=document.createElement('div'),b=document.createElement('b'),t=document.createElement('span');row.className='row';b.textContent=x.singer||x.who;t.textContent=x.n||x.label||x.key;row.append(b,t);if(x.key){let btn=document.createElement('button');btn.textContent='Preview';btn.onclick=()=>{if(now&&!el('pause').disabled&&el('pause').textContent==='Pause')cmd('play_pause');playFilm(x)};row.append(btn)}el(x.key?'films':'line').appendChild(row)}
+}
+</script></html>

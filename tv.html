@@ -1,0 +1,31 @@
+﻿<!doctype html><html><meta charset="utf-8"><title>SongHub • TV preview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#050609;color:white;font:600 16px Arial;overflow:hidden}main{width:min(100vw,177.778vh);aspect-ratio:16/9;position:absolute;inset:0;margin:auto;overflow:hidden;container-type:inline-size;text-shadow:0 2px 6px black}video,iframe{position:absolute;width:100%;height:100%;object-fit:cover;border:0}iframe{z-index:5}#top{position:absolute;inset:0 0 auto;padding:2.5cqw 3cqw 6cqw;display:flex;align-items:center;gap:2cqw;background:linear-gradient(#000b,transparent);font-size:1.55cqw}#top img{width:15cqw}#next{margin-left:auto;color:#ffdf53}#bottom{position:absolute;bottom:0;width:100%;height:47%;background:linear-gradient(transparent,#000a);padding:6% 6% 0}#lyrics{font:bold 4.5cqw/1.26 Arial;letter-spacing:-.08cqw;-webkit-text-stroke:.45cqw black;paint-order:stroke fill;white-space:nowrap}#second{text-align:right}#first span{position:relative}#first span:after{content:attr(data-text);position:absolute;inset:0;color:var(--ink);clip-path:inset(0 var(--cut) 0 0);text-shadow:none;paint-order:stroke fill}#info{position:absolute;bottom:3%;left:5%;right:5%;font-size:1.25cqw;display:flex;justify-content:space-between}#join{position:absolute;top:17%;right:3%;font-size:1.05cqw;text-align:center;padding:.5cqw;background:#0009;border-radius:.6cqw}#join img{display:block;width:9cqw;margin-bottom:.3cqw}nav{position:fixed;left:50%;transform:translateX(-50%);bottom:5px;display:flex;z-index:8;gap:5px;transition:opacity .2s}button,a{cursor:pointer;background:#161c30e8;color:white;border:1px solid #ffffff50;border-radius:20px;padding:8px 13px;font:600 13px Arial;text-decoration:none;white-space:nowrap}nav:hover{opacity:1!important}button:hover,a:hover{background:#374ecc}
+</style>
+<main><video id="bg" autoplay muted loop playsinline src="/amsterdam.mp4"></video><div id="top"><img src="LOGO_HERE"><span id="track"></span><span id="next"></span></div>
+<div id="join"><img src="/qr.png">SCAN TO SING</div>
+<div id="bottom"><div id="lyrics"><div id="first"><span id="fill"></span></div><div id="second"></div></div></div>
+<div id="info"><span id="part"></span><span>TV PREVIEW &nbsp; • &nbsp; SAMPLE LYRICS</span><span id="time"></span></div></main>
+<nav><button onclick="document.documentElement.requestFullscreen()">Full screen</button><button onclick="change('amsterdam')">Amsterdam</button><button onclick="change('lebron')">LeBron</button><button onclick="join.hidden=!join.hidden">QR</button><a target="_blank" href="http://127.0.0.1:8797/remote">Remote</a><a href="http://127.0.0.1:8797/">Queue</a></nav>
+<script>
+const $=id=>document.getElementById(id),demo=['The lights are on the water','You wave from down the street','I hear you through the laughter','Two voices finally meet','The windows glow above us','We sing beneath the moon','The whole room joins the chorus','And morning comes too soon'];
+let data={},since=performance.now(),start=since,last,hide;
+function change(name){$('bg').src='/'+name+'.mp4';$('bg').play()}
+function controls(){document.querySelector('nav').style.opacity=1;clearTimeout(hide);hide=setTimeout(()=>document.querySelector('nav').style.opacity=0,3000)}
+document.onmousemove=controls;document.ontouchstart=controls;controls();
+async function sync(){try{let x=await(await fetch('/state')).json();since=performance.now();data=x;
+$('track').textContent=x.now?'#'+x.now.c+'  '+x.now.n:'SongHub · Duet demo';
+$('next').textContent=x.line.length?'NEXT  '+x.line[0].singer+' · '+x.line[0].n:'';
+if(last!==x.film?.id){last=x.film?.id;document.querySelector('iframe')?.remove();if(x.film&&/^[\w-]{11}$/.test(x.film.key)){const f=document.createElement('iframe');f.src='https://www.youtube.com/embed/'+x.film.key;f.allowFullscreen=true;document.querySelector('main').append(f)}}
+}catch{}setTimeout(sync,550)}
+sync();
+function paint(){
+const t=data.now?data.sec+(data.paused?0:Math.min(.99,(performance.now()-since)/1000)):(performance.now()-start)/1000;
+const i=Math.floor(t/4)%demo.length,role=data.role||['her','his','her','both','his','her','both','both'][i],ink=({her:'#ff70bd',his:'#62cdff',both:'#be88ff'})[role]||'#fff';
+let line=$('fill');if(line.textContent!==demo[i]){line.textContent=demo[i];line.dataset.text=demo[i];$('second').textContent=demo[(i+1)%demo.length]}
+line.style.setProperty('--ink',ink);line.style.setProperty('--cut',Math.max(0,100-t%4*28)+'%');
+$('part').style.color=ink;$('part').textContent=(data.now?data.now.singer+'   /   ':'')+({her:'HER',his:'HIS',both:'TOGETHER'})[role]||'SOLO';
+$('time').textContent=(data.paused?'PAUSED   ':'')+Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+requestAnimationFrame(paint)}
+paint()
+</script></html>

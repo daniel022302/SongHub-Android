@@ -1,0 +1,34 @@
+﻿<style>
+#catalogTabs{display:flex;gap:6px;padding:4px 0 12px}
+#catalogTabs button,#duetBar button,#tubePage button{border:1px solid #ffffff20;background:#ffffff0b;color:inherit;font:inherit;border-radius:12px;padding:10px;font-size:14px;cursor:pointer}
+#catalogTabs button{flex:1;font-weight:650;white-space:nowrap}
+#catalogTabs [aria-pressed=true],#tubePage .go{color:#11172b;background:#94ebd9}
+#catalogTabs #tabDuos[aria-pressed=true]{background:#e2c6ff}
+#catalogTabs #tabTube[aria-pressed=true]{background:#ffcad8}
+#duetBar,#tubePage{font-size:14px;color:#e5e9fe}
+#duetBar{padding:0 0 10px;display:flex;gap:8px;align-items:center;justify-content:space-between}
+#duetBar select{padding:7px;border-radius:10px;color:#fff;background:#24273d;border:1px solid #ffffff30;max-width:62%}
+#tab-songs [hidden],#tubePage [hidden]{display:none!important}
+#tubePage input[type=search]{background:#ffffff0d;border:1px solid #ffffff28;border-radius:12px;min-width:0;flex:1;padding:12px;color:inherit;font-size:16px;user-select:text;-webkit-user-select:text}
+#tubePage form,.ytRow,.ytMeta{display:flex;gap:8px;align-items:center}
+.ytMeta{justify-content:space-between;padding:10px 0}
+#tubePage .ytRow{padding:14px 0;border-bottom:1px solid #ffffff22;line-height:1.45;overflow-wrap:anywhere}
+.ytRow div{flex:1;min-width:0}
+.ytRow small,#tubeNote{color:#b7bfd8;display:block;margin:4px 0}
+#tubeNote{line-height:1.5}
+.ytRow button{min-width:60px}
+.duetBadge{font-size:10px;color:#deb8ff;font-weight:800;margin-left:6px;letter-spacing:1px}
+#moreTitles{width:100%;padding:14px;color:#91efdf;border:0;background:#222638;font-size:15px}
+</style>
+<div id="catalogTabs">
+ <button aria-pressed="true" onclick="chooseShelf('all',this)">All songs</button>
+ <button aria-pressed="false" id="tabDuos" onclick="chooseShelf('duets',this)">Duets</button>
+ <button aria-pressed="false" id="tabTube" onclick="chooseShelf('tube',this)">YouTube</button>
+</div>
+<div id="duetBar" hidden><select id="duoMode" aria-label="Duet selection" onchange="filterSongs()"><option value="picks">Duet picks</option><option value="mine">Added on this phone</option><option value="possible">Other collaborations</option></select><span id="duoTotal"></span></div>
+<div id="tubePage" hidden>
+<form id="tubeForm"><input type="search" id="tubeTerm" aria-label="Search YouTube" placeholder="Song title or artist" maxlength="112" required><button class="go" type="submit" id="tubeGo">Search</button></form>
+<div class="ytMeta"><label><input id="karaokeOnly" type="checkbox" checked> Include “karaoke”</label><button onclick="requests()">Links &amp; requests</button></div>
+<div id="tubeNote" role="status">Search YouTube by title. Add a request, then confirm playback on the TV between songs.</div>
+<div id="tubeResults"></div>
+</div>

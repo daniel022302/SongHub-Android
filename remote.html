@@ -1,0 +1,79 @@
+﻿<style>
+#roomBtn,#roomPanel button,#roomPanel input{font:inherit;font-size:14px;color:#f7f8ff;background:#272b43;border:1px solid #474e69;padding:10px 12px;border-radius:12px;min-height:42px}
+#roomBtn{font-weight:700;color:#9eede0;font-size:12px;max-width:34%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#roomPanel{position:fixed;inset:0;z-index:20000;background:#080e1bcc;overflow-y:auto;padding:5vh 12px 12vh;color:#f6f7ff}
+#roomPanel[hidden]{display:none}
+#roomBox{max-width:520px;margin:auto;background:#141a2e;padding:20px;border-radius:22px;box-shadow:0 12px 40px #0006;line-height:1.55}
+#roomPanel input{width:100%;margin:5px 0;font-size:16px;box-sizing:border-box;user-select:text;-webkit-user-select:text}
+#roomPanel button{margin:4px 3px 4px 0;cursor:pointer}
+#roomPanel p{color:#c0c9df;margin:8px 0;font-size:13px}
+#roomPanel h3{margin:16px 0 6px;font-size:18px}
+#roomPanel .go{color:#102431;background:#8be3d3;font-weight:bold}
+#roomPanel .film{padding:10px 0;overflow-wrap:anywhere;border-bottom:1px solid #464a62}
+#upNext{font-size:14px;color:#8be3d3;margin-bottom:8px;overflow-wrap:anywhere}
+</style>
+<div id="roomPanel" hidden><div id="roomBox">
+<button style="float:right" id="roomDone" class="go">Done</button><h3>Singer name</h3>
+<p>Saved on this phone. Your name appears on new reservations.</p>
+<input id="roomName" maxlength="24" autocomplete="nickname" placeholder="Your name or duo">
+<h3>Duet colours</h3><p id="cueStatus">Waiting for the current song</p>
+<button data-role="her" style="color:#ff70bd">Her</button>
+<button data-role="his" style="color:#62cdff">His</button>
+<button data-role="both" style="color:#be88ff">Together</button>
+<button data-role="normal">Original</button>
+<p>Tap when a part begins. The TV remembers the changes for this song number. Original returns to the song’s own colours.</p>
+<button data-role="clear">Clear this song’s cues</button>
+<h3>YouTube requests</h3>
+<input type="url" id="videoURL" placeholder="Paste a YouTube video link">
+<input id="videoLabel" maxlength="72" placeholder="Title (optional)">
+<button id="videoAdd" class="go">Add request</button>
+<p id="filmMessage">Open between songs. Confirm on the TV, then press play. Back closes the video.</p>
+<div id="films"></div></div></div>
+<script>
+const roomEl=id=>document.getElementById(id);
+let singerNames=[],songNow='',filmKey='';
+function nickname(){return roomEl('roomName').value.trim().slice(0,24)}
+function remember(){
+ roomEl('roomBtn').textContent=nickname()||'Join · Duet';
+ try{localStorage.setItem('sh_name',nickname())}catch(e){}
+}
+function roomSend(action,payload='',label=''){
+ if(!ws||ws.readyState!==1){roomEl('filmMessage').textContent='Reconnect first';return false}
+ ws.send(JSON.stringify({action,payload,label,code:songNow,singer:nickname()}));return true
+}
+function filmId(raw){
+ try{const u=new URL(raw.trim()),host=u.hostname.replace(/^(www|m|music)\./,''),s=host==='youtu.be'?u.pathname.slice(1):host==='youtube.com'?(u.pathname==='/watch'?u.searchParams.get('v'):/^\/(shorts|embed|live)\//.test(u.pathname)?u.pathname.split('/')[2]:''):'';
+ return /^https?:$/.test(u.protocol)&&/^[\w-]{11}$/.test(s||'')?s:''}catch(e){return ''}
+}
+function roomUpdate(d){
+ if(!Array.isArray(d.names))return;
+ singerNames=d.names;songNow=d.studioCode||'';
+ roomEl('cueStatus').textContent=songNow?'#'+songNow+' · '+d.cueCount+' cues saved':'Start a SongHub song to record cues';
+ roomEl('upNext').textContent=(d.lead?'Singing · '+d.lead+'   ':'')+(singerNames[0]?'Up next · '+singerNames[0]:'');
+ const sig=JSON.stringify(d.films);
+ if(filmKey===sig)return;filmKey=sig;
+ const box=roomEl('films');box.textContent='';
+ for(const f of d.films||[]){
+  const row=document.createElement('div');row.className='film';row.textContent=f.who+' · '+(f.label||f.key);row.appendChild(document.createElement('br'));
+  for(const [text,op] of [['Ask TV to open','room_open'],['Remove','room_remove']]){
+   const b=document.createElement('button');b.textContent=text;b.onclick=()=>{if(confirm(text+' this request?'))roomSend(op,f.id)};row.appendChild(b)
+  }box.appendChild(row)
+ }
+}
+try{roomEl('roomName').value=localStorage.getItem('sh_name')||''}catch(e){}
+remember();
+roomEl('roomBtn').onclick=()=>{roomEl('roomPanel').hidden=false;roomSend('room_sync')};
+roomEl('roomDone').onclick=()=>{remember();roomEl('roomPanel').hidden=true};
+roomEl('roomName').oninput=remember;
+roomEl('videoAdd').onclick=()=>{
+ const id=filmId(roomEl('videoURL').value);
+ if(!id){roomEl('filmMessage').textContent='Enter a valid YouTube video link.';return}
+ if(!nickname()){roomEl('roomName').focus();return}
+ if(roomSend('room_add',id,roomEl('videoLabel').value)){roomEl('videoURL').value='';roomEl('videoLabel').value='';roomEl('filmMessage').textContent='See requests below. Confirm playback on the TV.'}
+};
+document.querySelectorAll('#roomPanel [data-role]').forEach(b=>b.onclick=()=>{
+ if(!songNow)return;
+ if(b.dataset.role==='clear'&&!confirm('Remove all saved cues for #'+songNow+'?'))return;
+ roomSend('room_cue',b.dataset.role)
+});
+</script>
